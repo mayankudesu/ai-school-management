@@ -21,6 +21,7 @@ export function createApp() {
 
   // Basic security and request parsing middleware
   app.disable('x-powered-by');
+  app.set('trust proxy', 1); // Needed behind Render / Vercel reverse proxies
   app.use(express.json({ limit: '1mb' })); // Reads JSON request bodies
   app.use(cookieParser()); // Reads login cookies
 
