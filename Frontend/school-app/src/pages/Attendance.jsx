@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Armchair, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Armchair, ChevronLeft, ChevronRight, Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import Avatar from '../components/Avatar.jsx';
 import { Button, cx, Dots, Empty, Load, PageTitle, Tabs } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { first, isoDay, longDay } from '../lib/school.js';
-import { useSave } from '../lib/session.jsx';
+import { useSave, useToast } from '../lib/session.jsx';
 
 const NEXT = { null: 'present', present: 'late', late: 'absent', absent: 'present' };
 const DESK = {
@@ -37,14 +37,30 @@ export default function Attendance() {
 
 function Room({ classId, classes }) {
   const navigate = useNavigate();
+  const toast = useToast();
   const [day, setDay] = useState(null); // null = today
   const query = useQuery({ queryKey: ['attendance', classId, day], queryFn: () => api.get(`/attendance/${classId}${day ? `?day=${day}` : ''}`), placeholderData: (old) => old });
+  const currentClass = classes.find((c) => c.id === classId);
+  const copyCode = async (code) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      toast(`Class code ${code} copied`);
+    } catch {
+      toast(`Class code: ${code}`);
+    }
+  };
   return (
     <Load query={query}>
       {(data) => (
         <>
           <PageTitle title={`Class ${data.class.name}`} sub={`${longDay(data.day)}${data.class.room ? ` in ${data.class.room}` : ''}`}>
             <Tabs label="Class" value={classId} onChange={(id) => navigate(`/attendance/${id}`)} options={classes.map((c) => ({ value: c.id, label: c.name }))} />
+            {currentClass?.joinCode && (
+              <Button onClick={() => copyCode(currentClass.joinCode)} title="Share this code so students can join this class">
+                <Copy className="size-4" />
+                {currentClass.joinCode}
+              </Button>
+            )}
             <span className="ml-2 flex">
               <Button aria-label="Day before" className="w-10 rounded-r-none px-0!" onClick={() => setDay(move(data.day, -1))}><ChevronLeft className="size-5" /></Button>
               <Button aria-label="Next day" className="-ml-px w-10 rounded-l-none px-0!" disabled={data.today} onClick={() => setDay(move(data.day, 1))}><ChevronRight className="size-5" /></Button>

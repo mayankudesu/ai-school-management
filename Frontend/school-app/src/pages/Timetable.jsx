@@ -1,18 +1,27 @@
 import { useQuery } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { Copy, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button, cx, Drawer, Empty, Field, Input, Load, PageTitle, Select, Sheet, Tabs } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { clock, DAYS, first, PERIODS, plural, subjectStyle } from '../lib/school.js';
-import { useSave } from '../lib/session.jsx';
+import { useSave, useToast } from '../lib/session.jsx';
 
 export default function Timetable() {
+  const toast = useToast();
   const [picked, setPicked] = useState(null);
   const [slot, setSlot] = useState(null);
   const [adding, setAdding] = useState(false);
   const classes = useQuery({ queryKey: ['classes'], queryFn: () => api.get('/classes') });
   const lessons = useQuery({ queryKey: ['lessons'], queryFn: () => api.get('/classes/lessons') });
   const remove = useSave((id) => api.delete(`/classes/lessons/${id}`), { done: 'Lesson removed', refresh: ['lessons', 'today', 'teachers'] });
+  const copyCode = async (code) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      toast(`Class code ${code} copied`);
+    } catch {
+      toast(`Class code: ${code}`);
+    }
+  };
   return (
     <Load query={classes}>
       {(list) => {
@@ -21,6 +30,12 @@ export default function Timetable() {
           <>
             <PageTitle title="Timetable" sub={group && `Class ${group.name}, ${plural(group.students, 'student')}${group.homeroom ? `, homeroom with ${group.homeroom.name}` : ''}`}>
               {group && <Tabs label="Class" value={group.id} onChange={setPicked} options={list.map((c) => ({ value: c.id, label: c.name }))} />}
+              {group?.joinCode && (
+                <Button onClick={() => copyCode(group.joinCode)} title="Share this code so students can join this class">
+                  <Copy className="size-4" />
+                  Code: {group.joinCode}
+                </Button>
+              )}
               <Button onClick={() => setAdding(true)}><Plus className="size-[18px]" />Add class</Button>
             </PageTitle>
             {!group ? <Sheet><Empty title="No classes yet">Add a class to start its timetable.</Empty></Sheet> : (

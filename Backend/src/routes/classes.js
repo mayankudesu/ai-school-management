@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { conflict, notFound } from '../errors.js';
 import {
   assertObjectId,
+  generateJoinCode,
   requireAuth,
   requireRole,
   validate,
@@ -35,7 +36,7 @@ const seatSchema = z.object({
   seat: z.number().int().min(0).max(23),
 });
 
-function formatClass(cls, studentCount) {
+function formatClass(cls, studentCount, includeJoinCode = false) {
   let homeroom = null;
   if (cls.homeroom) {
     homeroom = {
@@ -45,13 +46,19 @@ function formatClass(cls, studentCount) {
     };
   }
 
-  return {
+  const output = {
     id: String(cls._id),
     name: cls.name,
     room: cls.room || '',
     homeroom,
     students: studentCount,
   };
+
+  if (includeJoinCode && cls.joinCode) {
+    output.joinCode = cls.joinCode;
+  }
+
+  return output;
 }
 
 function formatLesson(lesson) {
@@ -81,6 +88,15 @@ router.get('/', requireAuth, async (req, res) => {
     .populate('homeroom', 'name portrait')
     .lean();
 
+  // Auto-create a join code for any existing class that doesn't have one yet
+  for (const cls of allClasses) {
+    if (!cls.joinCode) {
+      const code = generateJoinCode(cls.name);
+      await Class.updateOne({ _id: cls._id }, { $set: { joinCode: code } });
+      cls.joinCode = code;
+    }
+  }
+
   const allowedIds = await visibleClassIds(req.user, allClasses);
   const myClasses = allClasses.filter((c) => allowedIds.includes(String(c._id)));
 
@@ -95,7 +111,12 @@ router.get('/', requireAuth, async (req, res) => {
     countByClass[String(row._id)] = row.count;
   }
 
-  res.json(myClasses.map((cls) => formatClass(cls, countByClass[String(cls._id)] || 0)));
+  const showJoinCode = req.user.role === 'admin' || req.user.role === 'teacher';
+  res.json(
+    myClasses.map((cls) =>
+      formatClass(cls, countByClass[String(cls._id)] || 0, showJoinCode),
+    ),
+  );
 });
 
 // POST /api/classes — admin adds a new class
@@ -114,13 +135,14 @@ router.post('/', requireAuth, requireRole('admin'), validate(createClassSchema),
     name,
     room,
     homeroom: homeroom || null,
+    joinCode: generateJoinCode(name),
   });
 
   const fullClass = await Class.findById(created._id)
     .populate('homeroom', 'name portrait')
     .lean();
 
-  res.status(201).json(formatClass(fullClass, 0));
+  res.status(201).json(formatClass(fullClass, 0, true));
 });
 
 // GET /api/classes/lessons — timetable lessons filtered by role

@@ -15,6 +15,14 @@ const classSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    // Short code students use to join this class (example: "8B-4921")
+    joinCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      unique: true,
+      sparse: true,
+    },
   },
   { timestamps: true },
 );

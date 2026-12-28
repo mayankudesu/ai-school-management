@@ -122,3 +122,13 @@ export function generatePassword() {
   const randomNumber = Math.floor(100 + Math.random() * 900);
   return `${randomWord}-${randomNumber}`;
 }
+
+// Creates a short class join code like "8B-4921" for student self-signup.
+export function generateJoinCode(className) {
+  const cleanPrefix = String(className || 'CLS')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 4);
+  const randomDigits = Math.floor(1000 + Math.random() * 9000);
+  return `${cleanPrefix}-${randomDigits}`;
+}

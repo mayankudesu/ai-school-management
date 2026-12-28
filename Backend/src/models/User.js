@@ -22,7 +22,7 @@ const userSchema = new mongoose.Schema(
     portrait: { type: Number, default: 0 },
     subject: { type: String, trim: true },
     class: { type: mongoose.Schema.Types.ObjectId, ref: 'Class' },
-    seat: { type: Number, min: 0, max: 23 },
+    seat: { type: Number, min: 0, max: 23, default: null },
     guardian: {
       name: { type: String, trim: true, maxlength: 80 },
       phone: { type: String, trim: true, maxlength: 30 },
