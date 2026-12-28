@@ -6,6 +6,25 @@ Built with **React 19 + Vite + Tailwind CSS** on the frontend and a clean, begin
 
 ---
 
+## Preview
+
+### Principal / Admin Dashboard
+![Principal Dashboard](docs/screenshots/admin-dashboard.png)
+
+### Interactive Classroom Attendance
+![Attendance Seating Plan](docs/screenshots/attendance.png)
+
+### AI-Powered Report Card Writer
+![AI Report Card](docs/screenshots/report-card.png)
+
+### Student Dashboard ("My week")
+![Student Dashboard](docs/screenshots/student-dashboard.png)
+
+### Sign In
+![Login Page](docs/screenshots/login.png)
+
+---
+
 ## Features
 
 ### Principal / Admin
